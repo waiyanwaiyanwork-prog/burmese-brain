@@ -45,16 +45,17 @@ quota reset — no 429 on the retry.
 | w6 3:08 | …ဆိုလို့ရှိရင် JAYY ပေါ့ | Partial ✓ | "JAYY" heard as **ဂျေး** in BOTH modes (ON retry reproduced it) |
 | w7 1:32 | ဟုတ်လို့လား … ဟုတ်ရဲ့လား | ✗ | Empty in BOTH modes (ON retry 2026-12-06) |
 
-## Candidate corrections (NOT added — need Wai's judgement)
+## Candidate corrections (need Wai's judgement)
 
 - `ကံမ` → `Camp` — **not confirmed by this retry** (w1 was not
   re-run; no new evidence). Risky: ကံမ could be a real word
   elsewhere. Safer scoped form: `ကံမမှာ` / context-bound only.
-- `ဂျေး` → `JAYY` — **error reproduced in ON run (w6)**, so the
-  pair is repeatable and matches ground truth at that segment,
-  but it remains a **candidate only**: name-specific, plausible
-  in Phoenix Tweet context only. NOT added to corrections.json
-  pending Wai's judgement.
+- `ဂျေး` → `JAYY` — **CONFIRMED by Wai 2026-12-06**: JAYY is a
+  player's name (pronounced "JAYY") that must stay in Latin
+  script — it cannot be written in Burmese. **Added to
+  corrections.json** (pair #6, source luna_kuu_oos_w6, verified
+  2026-12-06) and test-fired via scripts/apply_corrections.py:
+  the w6 sentence's ဂျေးပေါ့ correctly becomes JAYYပေါ့.
 
 ## Conclusions
 
