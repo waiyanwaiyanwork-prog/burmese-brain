@@ -10,13 +10,28 @@ Lexicon/names did include Camp/Roster/By One from these lines.
 
 ## Result: Brain ON vs Brain OFF
 
-Completed pairs (4 of 7): **ON output identical to OFF in every pair.**
+Completed pairs (7 of 7, after retry 2026-12-06 ~15:00 MMT):
+**ON output identical to OFF in every pair.**
 Corrections applied: **0** in all runs. Context injection: no effect
 (same finding as the Short #1 benchmark — the transcribe model
 ignores prompt context).
 
-3 ON runs (w3, w6, w7) were blocked by Gemini free-tier quota
-(HTTP 429, 3 requests/min for this model) and were NOT retried.
+The 3 ON runs blocked earlier by Gemini free-tier quota
+(w3, w6, w7) were completed on the scheduled retry after the
+quota reset — no 429 on the retry.
+
+### Retry detail (2026-12-06, Brain ON, gemini-3.5-transcribe)
+
+- **w3 (2:30)** — ON: empty output (`finishReason=STOP`, no text).
+  Same as OFF (empty). No difference, no corrections fired.
+- **w6 (3:08)** — ON: non-empty. Corrections applied: **0**.
+  Full ON text: "အေး အရောင်ဆုံးတင်မိတ်ကပ် ဘယ်လိုလဲ အရောင်တဲ့သူ ရှေ့ကို မရှိတာလား မသိတာလား မသိဘူးနော် ဟိုလည်းအိပ်ဝါး မသိတော့ဘူး ရတာကိုမသိဘူး ဒါပေမဲ့ အဲ့လို ဒီလို အတည့်အိပ်လို့ရှိရင် ဒီလို တစ်စောင်းဖြစ်သွားတာဆိုရင်တော့ ဂျေးပေါ့ အိပ်လို့ရှိရင် အဲ့ဒါပဲရှိတယ် အရောင်တဲ့သူတော့ မရှိဘူး အရောင်တဲ့သူတော့ မရှိဘူးနော်"
+  The ground-truth segment is recovered in substance, with
+  **ဂျေး** again where ground truth has **JAYY** — the same
+  phonetic error as OFF. No correction fired (pair is not in
+  corrections.json).
+- **w7 (1:32)** — ON: empty output (`finishReason=STOP`, no text).
+  Same as OFF (empty). No difference, no corrections fired.
 
 ## Line recovery vs ground truth
 
@@ -24,17 +39,22 @@ ignores prompt context).
 |---|---|---|---|
 | w1 0:50 | Camp မှာ အညစ်ပတ်ဆုံးကဘယ်သူလဲ | Substance ✓ | "Camp" heard as **ကံမ** (phonetic) in BOTH modes |
 | w2 1:58 | Roster question | ✗ | Empty output in both modes |
-| w3 2:30 | Cheer လုပ်မယ် | ? | OFF empty; ON blocked by 429 |
+| w3 2:30 | Cheer လုပ်မယ် | ✗ | Empty in BOTH modes (ON retry 2026-12-06) |
 | w4 4:08 | Coach … By One ချမယ် | Substance ✓ | by one / coach lowercased; "တီးပေးရတယ်" heard as "ကြုံပေးရတယ်" |
 | w5 5:15 | စုံ စွမ် စိ chant | ✗ | Only "Okay." in both modes |
-| w6 3:08 | …ဆိုလို့ရှိရင် JAYY ပေါ့ | Partial ✓ (OFF only) | "JAYY" heard as **ဂျေး**; ON blocked by 429 |
-| w7 1:32 | ဟုတ်လို့လား … ဟုတ်ရဲ့လား | ? | OFF empty; ON blocked by 429 |
+| w6 3:08 | …ဆိုလို့ရှိရင် JAYY ပေါ့ | Partial ✓ | "JAYY" heard as **ဂျေး** in BOTH modes (ON retry reproduced it) |
+| w7 1:32 | ဟုတ်လို့လား … ဟုတ်ရဲ့လား | ✗ | Empty in BOTH modes (ON retry 2026-12-06) |
 
 ## Candidate corrections (NOT added — need Wai's judgement)
 
-- `ကံမ` → `Camp` — risky: ကံမ could be a real word elsewhere.
-  Safer scoped form: `ကံမမှာ` / context-bound only.
-- `ဂျေး` → `JAYY` — name-specific; plausible in Phoenix Tweet context only.
+- `ကံမ` → `Camp` — **not confirmed by this retry** (w1 was not
+  re-run; no new evidence). Risky: ကံမ could be a real word
+  elsewhere. Safer scoped form: `ကံမမှာ` / context-bound only.
+- `ဂျေး` → `JAYY` — **error reproduced in ON run (w6)**, so the
+  pair is repeatable and matches ground truth at that segment,
+  but it remains a **candidate only**: name-specific, plausible
+  in Phoenix Tweet context only. NOT added to corrections.json
+  pending Wai's judgement.
 
 ## Conclusions
 
