@@ -27,6 +27,10 @@ understands Burmese speech better over time.
 - Character similarity: **0.783**
 - Goal: raise this number measurably as the dataset grows. No claim
   without a re-run against the same ground truth file.
+- **2026-12-06 re-run (wired): context injection alone = no change
+  (model ignores it); post-corrections = 0.773 → 0.804** on the same
+  method. Full detail: `benchmarks/short1_benchmark.md`. In-sample
+  caveat applies — the true test is a new audio file.
 
 ## Structure
 
