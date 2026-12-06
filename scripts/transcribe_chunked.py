@@ -15,7 +15,9 @@ Examples:
 Successful chunks are saved immediately. Re-running with the same settings
 skips completed chunks, so a temporary error or quota limit does not discard
 previous work. A daily quota 429 is not retried by gemini.py; wait for the
-quota reset before resuming.
+quota reset before resuming. Each later chunk receives a capped excerpt of
+earlier post-correction chunk transcripts as explicitly unverified prompt
+context; these transcripts are never added to the permanent Brain datasets.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ DEFAULT_CHUNK_SECONDS = 90.0
 DEFAULT_OVERLAP_SECONDS = 3.0
 DEFAULT_MIN_REQUEST_GAP = 21.0
 DEFAULT_REQUEST_BUDGET = 20
+DEFAULT_ROLLING_CONTEXT_CHARS = 4000
 TIMESTAMP_RE = re.compile(r"^\[(\d+):(\d{2})(?::(\d{2}))?\]")
 
 
@@ -164,6 +167,36 @@ def merge_chunks(chunks: list[dict[str, Any]], out_dir: Path,
     return "\n".join(merged).strip() + ("\n" if merged else "")
 
 
+def build_rolling_context(prior_chunks: list[dict[str, Any]], out_dir: Path,
+                          overlap_seconds: float, max_chars: int) -> str:
+    """Make a prompt-only context from earlier corrected outputs.
+
+    This is deliberately not written into lexicon.json, corrections.json, or
+    ground_truth: ASR output is not human-verified training data.
+    """
+    complete = [chunk for chunk in prior_chunks if chunk.get("status") == "completed"]
+    if not complete:
+        return ""
+    transcript = merge_chunks(complete, out_dir, overlap_seconds, "corrected").strip()
+    if not transcript:
+        return ""
+
+    lines = transcript.splitlines()
+    while lines and len("\n".join(lines)) > max_chars:
+        lines.pop(0)
+    if not lines:
+        lines = [transcript[-max_chars:]]
+    excerpt = "\n".join(lines).strip()
+    return (
+        "ROLLING CONTEXT FROM EARLIER AUDIO CHUNKS — MACHINE-GENERATED, "
+        "POST-CORRECTION, AND UNVERIFIED; NOT GROUND TRUTH.\n"
+        "Use this only as a clue for recurring names or terms if they are "
+        "clearly audible in the current audio. Do not copy or assume any "
+        "words that cannot be heard in the current chunk.\n"
+        "Earlier transcript:\n" + excerpt
+    )
+
+
 def load_or_create_manifest(path: Path, signature: dict[str, Any], chunks: list[dict[str, Any]]) -> dict[str, Any]:
     if path.exists():
         manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -206,6 +239,8 @@ def run(args: argparse.Namespace) -> int:
         raise RuntimeError("--min-request-gap cannot be negative")
     if args.request_budget < 1:
         raise RuntimeError("--request-budget must be at least 1")
+    if args.rolling_context_chars < 1:
+        raise RuntimeError("--rolling-context-chars must be at least 1")
 
     duration = media_duration(source)
     plan = make_plan(duration, args.chunk_seconds, args.overlap_seconds)
@@ -218,6 +253,7 @@ def run(args: argparse.Namespace) -> int:
         "model": args.model,
         "chunk_seconds": args.chunk_seconds,
         "overlap_seconds": args.overlap_seconds,
+        "rolling_context_chars": args.rolling_context_chars,
         "brain": not args.no_brain,
     }
     manifest_path = out_dir / "manifest.json"
@@ -243,6 +279,7 @@ def run(args: argparse.Namespace) -> int:
     env = os.environ.copy()
     env["GEMINI_RPM_LIMIT"] = "3"
     env["GEMINI_RATE_WINDOW_SECONDS"] = "60"
+    env.pop("BURMESE_BRAIN_EXTRA_CONTEXT", None)
     if not args.no_brain and brain_dir.is_dir():
         env["BURMESE_BRAIN_DIR"] = str(brain_dir)
     elif args.no_brain:
@@ -276,6 +313,22 @@ def run(args: argparse.Namespace) -> int:
 
         child_env = env.copy()
         child_env["BURMESE_BRAIN_RAW_OUT"] = str(raw_path)
+        if not args.no_brain:
+            prior_context = build_rolling_context(
+                [item for item in manifest["chunks"] if item["index"] < index],
+                out_dir,
+                args.overlap_seconds,
+                args.rolling_context_chars,
+            )
+            if prior_context:
+                context_path = out_dir / "rolling_brain_context.txt"
+                context_path.write_text(prior_context + "\n", encoding="utf-8")
+                child_env["BURMESE_BRAIN_EXTRA_CONTEXT"] = str(context_path)
+                print(f"[brain] prior post-correction context: {len(prior_context)} chars")
+            else:
+                child_env.pop("BURMESE_BRAIN_EXTRA_CONTEXT", None)
+        else:
+            child_env.pop("BURMESE_BRAIN_EXTRA_CONTEXT", None)
         command = [sys.executable, str(gemini_script), "transcribe", str(chunk_file), args.model]
         if args.no_brain:
             command.append("--no-brain")
@@ -364,6 +417,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Minimum seconds between chunk requests (default: 21)")
     parser.add_argument("--request-budget", type=int, default=DEFAULT_REQUEST_BUDGET,
                         help="Maximum new chunk requests per run (default: 20)")
+    parser.add_argument("--rolling-context-chars", type=int,
+                        default=DEFAULT_ROLLING_CONTEXT_CHARS,
+                        help="Maximum prior transcript context per prompt (default: 4000)")
     parser.add_argument("--output-dir", help="Output directory (default: <audio>_transcription)")
     parser.add_argument("--no-brain", action="store_true", help="Disable Burmese Brain context/corrections")
     parser.add_argument("--plan-only", action="store_true", help="Show chunk/request plan without calling Gemini")
