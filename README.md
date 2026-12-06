@@ -44,6 +44,9 @@ scripts/
   build_gemini_context.py   Build the prompt context block
   apply_corrections.py      Post-correction pass on a transcript file
   validate.py               Validate all data files
+  chunk_transcribe.py       Split long audio + transcribe inside the
+                            measured free-tier quota (25 requests/day;
+                            default 600s chunks, resumable, ledger-guarded)
 GROWTH.md             How to add new entries
 ```
 
