@@ -44,9 +44,12 @@ scripts/
   build_gemini_context.py   Build the prompt context block
   apply_corrections.py      Post-correction pass on a transcript file
   validate.py               Validate all data files
-  chunk_transcribe.py       Split long audio + transcribe inside the
-                            measured free-tier quota (25 requests/day;
-                            default 600s chunks, resumable, ledger-guarded)
+  transcribe_chunked.py     Chunked transcription by Manus (adopted
+                            2026-12-06, supersedes Muse's chunk script):
+                            manifest resume, overlap merge, per-run
+                            budget 20, 21s pacing. Default chunk 90s —
+                            for podcasts use --chunk-seconds 300
+                            (21-min episode = 5 requests, not 15)
 GROWTH.md             How to add new entries
 ```
 
