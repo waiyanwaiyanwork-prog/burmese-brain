@@ -47,9 +47,15 @@ quota reset — no 429 on the retry.
 
 ## Candidate corrections (need Wai's judgement)
 
-- `ကံမ` → `Camp` — **not confirmed by this retry** (w1 was not
-  re-run; no new evidence). Risky: ကံမ could be a real word
-  elsewhere. Safer scoped form: `ကံမမှာ` / context-bound only.
+- `ကံမ` → `Camp` — **clarified by Wai 2026-12-06**: "Camp" is
+  the team's esports training camp (not a player name) — an
+  English loanword that stays in Latin script. The scoped pair
+  `ကံမမှာ` → `Camp မှာ` was **added to corrections.json**
+  (pair #7, source luna_kuu_oos_w1, verified 2026-12-06) and
+  test-fired: ကံမမှာ အညစ်ပတ်ဆုံးကဘယ်သူလဲ → Camp မှာ
+  အညစ်ပတ်ဆုံးကဘယ်သူလဲ, matching ground truth exactly. The bare
+  form `ကံမ` was deliberately NOT added — it can be a real
+  Burmese word in other contexts.
 - `ဂျေး` → `JAYY` — **CONFIRMED by Wai 2026-12-06**: JAYY is a
   player's name (pronounced "JAYY") that must stay in Latin
   script — it cannot be written in Burmese. **Added to
